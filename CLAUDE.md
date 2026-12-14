@@ -22,7 +22,9 @@ dotnet test CSPracticePlugin.Tests -- --filter "Name=Map_ResolvesToItsProvider"
 
 Tests need no CS2 server.
 
-Releases are started by hand in GitHub (Actions > Release > Run workflow, `.github/workflows/release.yml`); pushing a tag does not release. The workflow only runs for the repository owner, reads the version from `ModuleVersion` in `MainPlugin.cs`, fails if tag `v<version>` already exists (so raise `ModuleVersion` first), builds and tests in Release, zips the DLL under `addons/counterstrikesharp/plugins/CSPracticePlugin/` and creates the release and tag at the commit it ran on.
+`./build.sh` (bash) and `build.cmd` / `build.ps1` (Windows; `build.cmd` only starts `build.ps1`) do what a release does: read `ModuleVersion`, restore, build and test in Release, and zip the plugin to `artifacts/CSPracticePlugin-v<version>.zip`. Options: `--skip-tests` / `-SkipTests`, `--print-version` / `-PrintVersion`. Keep the two scripts in step; the release workflow runs `build.sh`.
+
+Releases are started by hand in GitHub (Actions > Release > Run workflow, `.github/workflows/release.yml`); pushing a tag does not release. The workflow only runs for the repository owner, reads the version from `ModuleVersion` in `MainPlugin.cs`, fails if tag `v<version>` already exists (so raise `ModuleVersion` first), runs `build.sh` (DLL zipped under `addons/counterstrikesharp/plugins/CSPracticePlugin/`) and creates the release and tag at the commit it ran on.
 
 ## Architecture
 

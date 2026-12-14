@@ -25,7 +25,6 @@ jobs:
     permissions:
       contents: write
     env:
-      CONFIGURATION: Release
       DOTNET_VERSION: 8.0.x
 
     steps:
@@ -44,18 +43,10 @@ jobs:
       - name: Read version from MainPlugin.ModuleVersion
         id: version
         run: |
-          file=CSPracticePlugin/MainPlugin.cs
-          version=$(sed -nE 's/.*ModuleVersion[[:space:]]*=>[[:space:]]*"([^"]+)".*/\1/p' "$file")
-
-          if [ -z "$version" ] || [ "$(printf '%s\n' "$version" | wc -l)" -ne 1 ]; then
-            echo "::error file=$file::Expected exactly one 'ModuleVersion => \"x.y.z\"' in $file."
+          if ! version=$(./build.sh --print-version); then
+            echo "::error file=CSPracticePlugin/MainPlugin.cs::Could not read ModuleVersion (see the message above)."
             exit 1
           fi
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error file=$file::ModuleVersion '$version' is not a version like 1.2.3 or 1.2.3-beta."
-            exit 1
-          fi
-
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "Releasing version $version"
@@ -74,25 +65,9 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Restore
-        run: dotnet restore CSPracticePlugin.sln
-
-      - name: Build
-        run: dotnet build CSPracticePlugin.sln --configuration "$CONFIGURATION" --no-restore
-
-      - name: Test
-        run: dotnet test CSPracticePlugin.sln --configuration "$CONFIGURATION" --no-build
-
-      - name: Package plugin
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          out="CSPracticePlugin/bin/$CONFIGURATION/net8.0"
-          dir=artifact/addons/counterstrikesharp/plugins/CSPracticePlugin
-          mkdir -p "$dir"
-          cp "$out/CSPracticePlugin.dll" "$dir/"
-          cp "$out/CSPracticePlugin.pdb" "$dir/" || true
-          (cd artifact && zip -r "../CSPracticePlugin-$TAG.zip" .)
+      # The same script builds the zip locally, so a local build matches the release.
+      - name: Build, test and package
+        run: ./build.sh
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
@@ -103,4 +78,4 @@ jobs:
           prerelease: ${{ inputs.prerelease }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: CSPracticePlugin-${{ steps.version.outputs.tag }}.zip
+          files: artifacts/CSPracticePlugin-${{ steps.version.outputs.tag }}.zip
