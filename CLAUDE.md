@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A server-side Counter-Strike 2 plugin built on CounterStrikeSharp (`CounterStrikeSharp.API` 1.0.362, .NET 8). It is for practice servers: a player types `.spawn <number>` in chat and is teleported to that spawn of their own team on the current map.
+
+## Commands
+
+```bash
+dotnet build CSPracticePlugin.sln
+dotnet test CSPracticePlugin.sln
+```
+
+The test project runs on Microsoft.Testing.Platform (MSTest runner), so filters go **after `--`**. `dotnet test --filter ...` without `--` is silently ignored and runs everything.
+
+```bash
+dotnet test CSPracticePlugin.Tests -- --filter "FullyQualifiedName~MirageSpawnsTests"
+dotnet test CSPracticePlugin.Tests -- --filter "Name=Map_ResolvesToItsProvider"
+```
+
+Tests need no CS2 server. Releases: pushing a `v*` tag runs `.github/workflows/release.yml`, which builds Release and zips the DLL under `addons/counterstrikesharp/plugins/CSPracticePlugin/`. The version shown in game is `MainPlugin.ModuleVersion`, which is not derived from the tag.
+
+## Architecture
+
+**Composition.** CounterStrikeSharp finds `IoC/DependencyInjection` (`IPluginServiceCollection<MainPlugin>`), adds logging (`ILogger<T>` is injectable), and resolves `MainPlugin` inside one scope that lives as long as the plugin. Everything is registered `AddScoped`, so scoped services are effectively per-plugin singletons. Stateful services rely on this: `SpawnCommandHandler` (current spawns) and `IMapContext` (current map) are shared by everyone who injects them.
+
+**`MainPlugin` only wires things up.** `Load` passes every `IGameEventHandlers` and `IPluginListeners` from DI to CounterStrikeSharp's `RegisterAllAttributes`, which registers their `[GameEventHandler]` / `[ListenerHandler<T>]` methods. Those methods must be `public` (CounterStrikeSharp reflects over public methods only). A new event or listener class is one `AddScoped<IGameEventHandlers, ...>()` / `AddScoped<IPluginListeners, ...>()` line. On a hot reload `OnMapStart` does not fire, so `Load` initializes the running map itself.
+
+**Chat command flow.** `EventPlayerChat` → `Events/PlayerChatEventHandler` → `ChatCommandDispatcher.TryExecute`:
+1. `ChatCommandParser` splits `.name args` (prefix `.`). Every message starting with `.` is logged with player name and SteamID, known command or not; other chat is ignored.
+2. The dispatcher looks the name up among all `IChatCommand` registrations (`Names`, case-insensitive; a name registered twice throws at startup).
+3. The arguments must match the command's `ArgumentsPattern`; otherwise the player gets `Usage`. On a match, `Execute` receives the `Match` and reads named groups.
+
+`EventPlayerChat` is a post event: returning `Handled` does not hide the message from other players.
+
+To add a chat command: a folder `Commands/<Name>/` with the `IChatCommand` class and a `<Name>ChatCommandRegexes` class (`internal static partial`, `[GeneratedRegex]` methods; .NET 8 has no partial properties), then `AddScoped<IChatCommand, ...>()`. Use `[0-9]`, not `\d`, for numbers that go to `int.Parse`. Shared command infrastructure lives in `Commands/Common`.
+
+**Map spawns.** `MapProvider/Providers/<Map>SpawnsProvider` holds one map's T and CT spawns (keys are spawn numbers, which must run 1..N without gaps: the "possible spawns" message prints the first and last key as a range). Providers are registered in `RegisterMapSpawns`; `MapResolver` picks one by map name (`Consts/MapNames`). On map start `MapStartListener` → `MapSpawnsInitializer` stores the map name in `IMapContext` and copies the provider's spawns into `SpawnCommandHandler`. An unsupported map leaves the previous map's spawns in place.
+
+## Tests
+
+- Anything that calls CounterStrikeSharp's native API cannot run in tests: constructing `MainPlugin` (the `BasePlugin` constructor calls native code), `CCSPlayerController`, teleporting, printing to chat. `Vector` is managed and fine. Keep logic reachable through methods that take no player, as `SpawnCommandHandler.GetSpawn`, `ChatCommandDispatcher.Resolve` and `SpawnChatCommand.ParseSpawnNumber` do.
+- `TestServices.Build()` builds the container the way CounterStrikeSharp does, with `ValidateOnBuild`. `PluginCompositionTests` use it to check that `MainPlugin`'s dependencies resolve and that event/listener method signatures fit `RegisterAllAttributes`, failures that would otherwise only appear when the server loads the plugin.
+- `BaseSpawnsTest<TProvider>` runs the real code: it initializes the map like `OnMapStart`, and `SpawnFromChat(text, team)` goes through the real dispatcher and spawn command (no mocks; only the teleport is skipped). Every map test class inherits its checks (each spawn reachable, numbers consecutive, out-of-range and malformed input give `null`). A map's test class sets `MapName` and adds `[DataRow]` positions checked with `AssertPosition`.
+- The positions in `MapProvider/Providers` are the real spawns. The `[DataRow]` rows in a map's test class repeat them, so a changed spawn must be changed in both places.
+
+## Conventions
+
+Tabs, file-scoped namespaces, namespace matches the folder, one public type per file. A `Common/` folder holds a feature's shared interfaces and infrastructure, next to folders with its concrete implementations (`MapProvider/Common` + `MapProvider/Providers`, `Commands/Common` + `Commands/Spawn`).
