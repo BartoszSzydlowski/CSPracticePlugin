@@ -13,7 +13,7 @@ public class SpawnCommandHandler(IMapContext mapContext) : ISpawnCommandHandler
 	{
 		if (player?.IsValid != true) return;
 
-		var vector = GetSpawnVector(player.Team, selectedSpawn);
+		var vector = GetSpawn(player.Team, selectedSpawn);
 
 		if (vector == null)
 		{
@@ -33,7 +33,7 @@ public class SpawnCommandHandler(IMapContext mapContext) : ISpawnCommandHandler
 		return vector;
 	}
 
-	private Vector? GetSpawnVector(CsTeam team, int selectedSpawn)
+	public Vector? GetSpawn(CsTeam team, int selectedSpawn)
 	{
 		Dictionary<int, Vector>? dictionary;
 

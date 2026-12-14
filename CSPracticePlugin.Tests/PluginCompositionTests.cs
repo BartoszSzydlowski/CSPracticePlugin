@@ -3,7 +3,6 @@ using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Core.Attributes.Registration;
 using CounterStrikeSharp.API.Modules.Events;
 using CSPracticePlugin.Events;
-using CSPracticePlugin.IoC;
 using CSPracticePlugin.Listeners;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,15 +16,7 @@ namespace CSPracticePlugin.Tests;
 [TestClass]
 public class PluginCompositionTests
 {
-	private static ServiceProvider BuildProvider()
-	{
-		// Mirrors what CounterStrikeSharp does: the plugin class, logging, then our ConfigureServices.
-		var services = new ServiceCollection();
-		services.AddSingleton<MainPlugin>();
-		services.AddLogging();
-		new DependencyInjection().ConfigureServices(services);
-		return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
-	}
+	private static ServiceProvider BuildProvider() => TestServices.Build();
 
 	[TestMethod]
 	public void Container_CanResolveEveryMainPluginDependency()

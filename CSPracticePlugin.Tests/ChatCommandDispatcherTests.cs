@@ -118,6 +118,7 @@ public class ChatCommandDispatcherTests
 	{
 		public Dictionary<int, Vector> TSpawnCoordinates { get; set; } = [];
 		public Dictionary<int, Vector> CTSpawnCoordinates { get; set; } = [];
+		public Vector? GetSpawn(CsTeam team, int spawnNumber) => null;
 		public void TeleportToSpawn(CCSPlayerController player, int spawnNumber) { }
 	}
 }

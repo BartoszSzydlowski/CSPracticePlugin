@@ -20,7 +20,10 @@ public partial class SpawnChatCommand(ISpawnCommandHandler spawnCommandHandler) 
 
 	public void Execute(CCSPlayerController player, Match arguments)
 	{
-		var spawnNumber = int.Parse(arguments.Groups["number"].ValueSpan, CultureInfo.InvariantCulture);
-		spawnCommandHandler.TeleportToSpawn(player, spawnNumber);
+		spawnCommandHandler.TeleportToSpawn(player, ParseSpawnNumber(arguments));
 	}
+
+	/// <summary>The spawn number from arguments that matched <see cref="ArgumentsPattern"/>.</summary>
+	public static int ParseSpawnNumber(Match arguments) =>
+		int.Parse(arguments.Groups["number"].ValueSpan, CultureInfo.InvariantCulture);
 }

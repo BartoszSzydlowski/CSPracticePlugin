@@ -1,4 +1,5 @@
 ﻿using CounterStrikeSharp.API.Modules.Utils;
+using CSPracticePlugin.Consts;
 using CSPracticePlugin.MapProvider.Providers;
 
 namespace CSPracticePlugin.Tests;
@@ -6,13 +7,7 @@ namespace CSPracticePlugin.Tests;
 [TestClass]
 public class MirageSpawnsTests : BaseSpawnsTest<MirageSpawnsProvider>
 {
-	public override string MapName => "de_mirage";
-
-	//[TestMethod]
-	//public void Load_ShouldNotThrow()
-	//{
-	//	//Mock.Load(true);
-	//}
+	public override string MapName => MapNames.Mirage;
 
 	[DataRow(".spawn 1", CsTeam.Terrorist, 1216.00f, -115.00f, -160.95f)]
 	[DataRow(".spawn 2", CsTeam.Terrorist, 1216.00f, -211.00f, -158.60f)]
@@ -32,21 +27,16 @@ public class MirageSpawnsTests : BaseSpawnsTest<MirageSpawnsProvider>
 	[TestMethod]
 	public void SpawnCommand_ShouldNotReturnNull_ShouldBeEqual(string spawn, CsTeam team, float x, float y, float z)
 	{
-		var result = Mock.CommandSpawn(spawn, MapName, team);
-
-		var expected = new Vector(x, y, z).ToString();
-
-		Assert.IsNotNull(result);
-		Assert.AreEqual(expected, result.ToString());
+		AssertPosition(x, y, z, SpawnFromChat(spawn, team));
 	}
 
 	[DataRow(".spawn 22", CsTeam.Terrorist)]
 	[DataRow(".spawn ddddddd", CsTeam.Terrorist)]
 	[DataRow(".spawn 22 123", CsTeam.Terrorist)]
+	[DataRow(".spawn 6", CsTeam.CounterTerrorist)]
 	[TestMethod]
 	public void SpawnCommand_ShouldReturnNull(string spawn, CsTeam team)
 	{
-		var result = Mock.CommandSpawn(spawn, MapName, team);
-		Assert.IsNull(result);
+		Assert.IsNull(SpawnFromChat(spawn, team));
 	}
 }

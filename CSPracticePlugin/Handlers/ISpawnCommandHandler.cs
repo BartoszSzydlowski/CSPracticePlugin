@@ -8,5 +8,8 @@ public interface ISpawnCommandHandler
 	Dictionary<int, Vector> TSpawnCoordinates { get; set; }
 	Dictionary<int, Vector> CTSpawnCoordinates { get; set; }
 
+	/// <summary>The spawn's position for the team, or null when the team has no such spawn on this map.</summary>
+	Vector? GetSpawn(CsTeam team, int spawnNumber);
+
 	void TeleportToSpawn(CCSPlayerController player, int spawnNumber);
 }
