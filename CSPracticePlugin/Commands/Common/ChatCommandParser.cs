@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace CSPracticePlugin.Commands;
+namespace CSPracticePlugin.Commands.Common;
 
 /// <summary>
 /// Splits a chat message into a command name and its arguments, e.g.

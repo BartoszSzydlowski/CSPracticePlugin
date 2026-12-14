@@ -1,5 +1,5 @@
 ﻿using CounterStrikeSharp.API.Core;
-using CSPracticePlugin.Commands;
+using CSPracticePlugin.Commands.Common;
 using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Events;
 using CSPracticePlugin.Handlers;

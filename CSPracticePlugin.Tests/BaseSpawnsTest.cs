@@ -1,5 +1,5 @@
 ﻿using CounterStrikeSharp.API.Modules.Utils;
-using CSPracticePlugin.Commands;
+using CSPracticePlugin.Commands.Common;
 using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
 using CSPracticePlugin.MapProvider.Common;

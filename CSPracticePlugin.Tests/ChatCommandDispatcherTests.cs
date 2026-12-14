@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Utils;
-using CSPracticePlugin.Commands;
+using CSPracticePlugin.Commands.Common;
 using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
 using Microsoft.Extensions.Logging.Abstractions;

@@ -2,7 +2,7 @@ using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Core.Attributes.Registration;
 using CounterStrikeSharp.API.Modules.Events;
-using CSPracticePlugin.Commands;
+using CSPracticePlugin.Commands.Common;
 
 namespace CSPracticePlugin.Events;
 

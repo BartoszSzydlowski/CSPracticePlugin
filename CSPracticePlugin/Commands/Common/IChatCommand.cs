@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using CounterStrikeSharp.API.Core;
 
-namespace CSPracticePlugin.Commands;
+namespace CSPracticePlugin.Commands.Common;
 
 /// <summary>
 /// A chat command such as ".spawn 3". To add a new command, implement this interface

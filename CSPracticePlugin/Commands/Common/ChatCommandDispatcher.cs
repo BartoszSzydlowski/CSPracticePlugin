@@ -1,7 +1,7 @@
 using CounterStrikeSharp.API.Core;
 using Microsoft.Extensions.Logging;
 
-namespace CSPracticePlugin.Commands;
+namespace CSPracticePlugin.Commands.Common;
 
 public class ChatCommandDispatcher : IChatCommandDispatcher
 {
