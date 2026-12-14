@@ -1,9 +1,10 @@
 using System.Text.RegularExpressions;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Utils;
-using CSPracticePlugin.Commands;
+using CSPracticePlugin.Commands.Common;
 using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CSPracticePlugin.Tests;
 
@@ -11,7 +12,7 @@ namespace CSPracticePlugin.Tests;
 public class ChatCommandDispatcherTests
 {
 	private readonly ChatCommandDispatcher _dispatcher =
-		new([new SpawnChatCommand(new FakeSpawnCommandHandler())]);
+		new([new SpawnChatCommand(new FakeSpawnCommandHandler())], NullLogger<ChatCommandDispatcher>.Instance);
 
 	[DataRow(".spawn 3", "3")]
 	[DataRow(".SPAWN 3", "3")]
@@ -60,20 +61,46 @@ public class ChatCommandDispatcherTests
 		Assert.IsNull(_dispatcher.Resolve(text));
 	}
 
+	// Messages that get logged as a command attempt, known or not.
+	[DataRow(".spawn 2")]
+	[DataRow(".sadasd")]
+	[DataRow("  .spawn 2")]
+	[DataRow(".")]
+	[DataRow("...")]
+	[DataRow(". spawn")]
+	[TestMethod]
+	public void StartsWithPrefix_CommandAttempt_True(string text)
+	{
+		Assert.IsTrue(ChatCommandParser.StartsWithPrefix(text));
+	}
+
+	// Ordinary chat: never logged.
+	[DataRow(null)]
+	[DataRow("")]
+	[DataRow("   ")]
+	[DataRow("hello")]
+	[DataRow("gg.")]
+	[DataRow("!spawn 2")]
+	[TestMethod]
+	public void StartsWithPrefix_OrdinaryChat_False(string? text)
+	{
+		Assert.IsFalse(ChatCommandParser.StartsWithPrefix(text));
+	}
+
 	[TestMethod]
 	public void Constructor_DuplicateName_Throws()
 	{
 		var first = new FakeChatCommand("spawn", "sp");
 		var second = new FakeChatCommand("SP");
 
-		Assert.ThrowsException<InvalidOperationException>(() => new ChatCommandDispatcher([first, second]));
+		Assert.ThrowsException<InvalidOperationException>(() => new ChatCommandDispatcher([first, second], NullLogger<ChatCommandDispatcher>.Instance));
 	}
 
 	[TestMethod]
 	public void Resolve_Alias_FindsSameCommand()
 	{
 		var command = new FakeChatCommand("tspawn", "ts");
-		var dispatcher = new ChatCommandDispatcher([command]);
+		var dispatcher = new ChatCommandDispatcher([command], NullLogger<ChatCommandDispatcher>.Instance);
 
 		Assert.AreSame(command, dispatcher.Resolve(".ts")?.Command);
 		Assert.AreSame(command, dispatcher.Resolve(".tspawn")?.Command);
@@ -91,7 +118,7 @@ public class ChatCommandDispatcherTests
 	{
 		public Dictionary<int, Vector> TSpawnCoordinates { get; set; } = [];
 		public Dictionary<int, Vector> CTSpawnCoordinates { get; set; } = [];
-		public string MapName { get; set; } = string.Empty;
+		public Vector? GetSpawn(CsTeam team, int spawnNumber) => null;
 		public void TeleportToSpawn(CCSPlayerController player, int spawnNumber) { }
 	}
 }

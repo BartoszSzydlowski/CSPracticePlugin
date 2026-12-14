@@ -1,14 +1,6 @@
-using System.Text.RegularExpressions;
 using CounterStrikeSharp.API.Core;
 
-namespace CSPracticePlugin.Commands;
-
-/// <summary>A chat message matched to a registered command.</summary>
-/// <param name="Arguments">The arguments matched against the command's pattern; may be unsuccessful.</param>
-public sealed record ResolvedChatCommand(IChatCommand Command, Match Arguments)
-{
-	public bool ArgumentsValid => Arguments.Success;
-}
+namespace CSPracticePlugin.Commands.Common;
 
 public interface IChatCommandDispatcher
 {
