@@ -1,13 +1,17 @@
 using CounterStrikeSharp.API.Core;
+using Microsoft.Extensions.Logging;
 
 namespace CSPracticePlugin.Commands;
 
 public class ChatCommandDispatcher : IChatCommandDispatcher
 {
 	private readonly Dictionary<string, IChatCommand> _commands = new(StringComparer.OrdinalIgnoreCase);
+	private readonly ILogger<ChatCommandDispatcher> _logger;
 
-	public ChatCommandDispatcher(IEnumerable<IChatCommand> commands)
+	public ChatCommandDispatcher(IEnumerable<IChatCommand> commands, ILogger<ChatCommandDispatcher> logger)
 	{
+		_logger = logger;
+
 		foreach (var command in commands)
 		{
 			foreach (var name in command.Names)
@@ -38,12 +42,19 @@ public class ChatCommandDispatcher : IChatCommandDispatcher
 		if (resolved is null)
 			return false;
 
+		// Only registered commands reach this point: ordinary chat never gets logged.
+		var commandText = text!.Trim();
+
 		if (!resolved.ArgumentsValid)
 		{
+			_logger.LogInformation("{Player} ({SteamId}) used '{Command}' with wrong arguments",
+				player.PlayerName, player.SteamID, commandText);
 			player.PrintToChat($"Wrong arguments. Usage: '{resolved.Command.Usage}'");
 			return true;
 		}
 
+		_logger.LogInformation("{Player} ({SteamId}) used '{Command}'",
+			player.PlayerName, player.SteamID, commandText);
 		resolved.Command.Execute(player, resolved.Arguments);
 		return true;
 	}

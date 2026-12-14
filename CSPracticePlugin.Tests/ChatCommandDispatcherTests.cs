@@ -4,6 +4,7 @@ using CounterStrikeSharp.API.Modules.Utils;
 using CSPracticePlugin.Commands;
 using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CSPracticePlugin.Tests;
 
@@ -11,7 +12,7 @@ namespace CSPracticePlugin.Tests;
 public class ChatCommandDispatcherTests
 {
 	private readonly ChatCommandDispatcher _dispatcher =
-		new([new SpawnChatCommand(new FakeSpawnCommandHandler())]);
+		new([new SpawnChatCommand(new FakeSpawnCommandHandler())], NullLogger<ChatCommandDispatcher>.Instance);
 
 	[DataRow(".spawn 3", "3")]
 	[DataRow(".SPAWN 3", "3")]
@@ -66,14 +67,14 @@ public class ChatCommandDispatcherTests
 		var first = new FakeChatCommand("spawn", "sp");
 		var second = new FakeChatCommand("SP");
 
-		Assert.ThrowsException<InvalidOperationException>(() => new ChatCommandDispatcher([first, second]));
+		Assert.ThrowsException<InvalidOperationException>(() => new ChatCommandDispatcher([first, second], NullLogger<ChatCommandDispatcher>.Instance));
 	}
 
 	[TestMethod]
 	public void Resolve_Alias_FindsSameCommand()
 	{
 		var command = new FakeChatCommand("tspawn", "ts");
-		var dispatcher = new ChatCommandDispatcher([command]);
+		var dispatcher = new ChatCommandDispatcher([command], NullLogger<ChatCommandDispatcher>.Instance);
 
 		Assert.AreSame(command, dispatcher.Resolve(".ts")?.Command);
 		Assert.AreSame(command, dispatcher.Resolve(".tspawn")?.Command);
