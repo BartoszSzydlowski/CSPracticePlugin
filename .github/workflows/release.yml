@@ -43,10 +43,18 @@ jobs:
       - name: Read version from MainPlugin.ModuleVersion
         id: version
         run: |
-          if ! version=$(./build.sh --print-version); then
-            echo "::error file=CSPracticePlugin/MainPlugin.cs::Could not read ModuleVersion (see the message above)."
+          file=CSPracticePlugin/MainPlugin.cs
+          version=$(sed -nE 's/.*ModuleVersion[[:space:]]*=>[[:space:]]*"([^"]+)".*/\1/p' "$file")
+
+          if [ -z "$version" ] || [ "$(printf '%s\n' "$version" | wc -l)" -ne 1 ]; then
+            echo "::error file=$file::Expected exactly one 'ModuleVersion => \"x.y.z\"' in $file."
             exit 1
           fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error file=$file::ModuleVersion '$version' is not a version like 1.2.3 or 1.2.3-beta."
+            exit 1
+          fi
+
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "Releasing version $version"
@@ -67,7 +75,11 @@ jobs:
 
       # The same script builds the zip locally, so a local build matches the release.
       - name: Build, test and package
-        run: ./build.sh
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          ./build.sh
+          mv artifacts/CSPracticePlugin.zip "artifacts/CSPracticePlugin-$TAG.zip"
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2

@@ -3,14 +3,11 @@
 Builds, tests and packages the plugin the same way the GitHub release does.
 
 .DESCRIPTION
-The zip lands in artifacts\CSPracticePlugin-v<version>.zip, where <version>
-is ModuleVersion in CSPracticePlugin\MainPlugin.cs.
+The zip lands in artifacts\CSPracticePlugin.zip. The version is not read or
+checked here: the release workflow does that and names the release zip.
 
 .PARAMETER SkipTests
 Build and package without running the tests.
-
-.PARAMETER PrintVersion
-Print ModuleVersion from MainPlugin.cs and exit.
 
 .EXAMPLE
 .\build.ps1
@@ -18,8 +15,7 @@ Print ModuleVersion from MainPlugin.cs and exit.
 #>
 [CmdletBinding()]
 param(
-	[switch]$SkipTests,
-	[switch]$PrintVersion
+	[switch]$SkipTests
 )
 
 Set-StrictMode -Version Latest
@@ -27,7 +23,6 @@ $ErrorActionPreference = 'Stop'
 
 $configuration = 'Release'
 $root = $PSScriptRoot
-$mainPlugin = Join-Path $root 'CSPracticePlugin/MainPlugin.cs'
 $artifacts = Join-Path $root 'artifacts'
 
 function Invoke-DotNet {
@@ -37,29 +32,9 @@ function Invoke-DotNet {
 	}
 }
 
-function Read-ModuleVersion {
-	$found = @(Select-String -Path $mainPlugin -Pattern 'ModuleVersion\s*=>\s*"([^"]+)"')
-	if ($found.Count -ne 1) {
-		throw "Expected exactly one 'ModuleVersion => `"x.y.z`"' in $mainPlugin."
-	}
-
-	$version = $found[0].Matches[0].Groups[1].Value
-	if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
-		throw "ModuleVersion '$version' in $mainPlugin is not a version like 1.2.3 or 1.2.3-beta."
-	}
-	return $version
-}
-
-$version = Read-ModuleVersion
-
-if ($PrintVersion) {
-	Write-Output $version
-	return
-}
-
 Push-Location $root
 try {
-	Write-Host "==> Building CSPracticePlugin $version ($configuration)"
+	Write-Host "==> Building CSPracticePlugin ($configuration)"
 	Invoke-DotNet restore CSPracticePlugin.sln
 	Invoke-DotNet build CSPracticePlugin.sln --configuration $configuration --no-restore
 
@@ -75,7 +50,7 @@ try {
 	$output = Join-Path $root "CSPracticePlugin/bin/$configuration/net8.0"
 	$stage = Join-Path $artifacts 'package'
 	$pluginDir = Join-Path $stage 'addons/counterstrikesharp/plugins/CSPracticePlugin'
-	$zip = Join-Path $artifacts "CSPracticePlugin-v$version.zip"
+	$zip = Join-Path $artifacts 'CSPracticePlugin.zip'
 
 	if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 	if (Test-Path $zip) { Remove-Item $zip -Force }
