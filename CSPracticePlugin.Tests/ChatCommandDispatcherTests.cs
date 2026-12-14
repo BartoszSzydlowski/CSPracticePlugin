@@ -93,7 +93,7 @@ public class ChatCommandDispatcherTests
 		var first = new FakeChatCommand("spawn", "sp");
 		var second = new FakeChatCommand("SP");
 
-		Assert.ThrowsException<InvalidOperationException>(() => new ChatCommandDispatcher([first, second], NullLogger<ChatCommandDispatcher>.Instance));
+		Assert.ThrowsExactly<InvalidOperationException>(() => new ChatCommandDispatcher([first, second], NullLogger<ChatCommandDispatcher>.Instance));
 	}
 
 	[TestMethod]
