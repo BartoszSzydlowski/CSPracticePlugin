@@ -1,4 +1,6 @@
 ﻿using CounterStrikeSharp.API.Core;
+using CSPracticePlugin.Commands;
+using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
 using CSPracticePlugin.MapProvider.Common;
 using CSPracticePlugin.MapProvider.Providers;
@@ -14,6 +16,7 @@ public class DependencyInjection : IPluginServiceCollection<MainPlugin>
 		RegisterMapResolver(serviceCollection);
 		RegisterMapSpawns(serviceCollection);
 		RegisterHandlers(serviceCollection);
+		RegisterChatCommands(serviceCollection);
 	}
 
 	private static void RegisterMapResolver(IServiceCollection services)
@@ -35,5 +38,13 @@ public class DependencyInjection : IPluginServiceCollection<MainPlugin>
 	private static void RegisterHandlers(IServiceCollection services)
 	{
 		services.AddScoped<ISpawnCommandHandler, SpawnCommandHandler>();
+	}
+
+	private static void RegisterChatCommands(IServiceCollection services)
+	{
+		services.AddScoped<IChatCommandDispatcher, ChatCommandDispatcher>();
+
+		// Each new chat command needs only one line here.
+		services.AddScoped<IChatCommand, SpawnChatCommand>();
 	}
 }

@@ -1,6 +1,5 @@
 ﻿using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Utils;
-using Microsoft.Extensions.Logging;
 
 namespace CSPracticePlugin.Handlers;
 
@@ -10,18 +9,9 @@ public class SpawnCommandHandler : ISpawnCommandHandler
 	public Dictionary<int, Vector> CTSpawnCoordinates { get; set; } = [];
 	public string MapName { get; set; } = string.Empty;
 
-	public void Handle(CCSPlayerController? player, string text, ILogger logger)
+	public void TeleportToSpawn(CCSPlayerController player, int selectedSpawn)
 	{
-		//logger.LogInformation("Resolved map name {mapName}", string.IsNullOrWhiteSpace(MapName) ? "map name not resolved" : MapName);
-
 		if (player?.IsValid != true) return;
-
-		var command = text.Split(' ');
-
-		if (!CheckCommandArgCount(player, command)) return;
-
-		var selectedSpawn = GetSpawnInserted(player, command);
-		if (selectedSpawn == 0) return;
 
 		var vector = GetSpawnVector(player.Team, selectedSpawn);
 
@@ -35,26 +25,6 @@ public class SpawnCommandHandler : ISpawnCommandHandler
 		}
 		player.PlayerPawn.Value?.Teleport(vector);
 		player.PrintToChat($"Teleported to spawn {selectedSpawn}");
-	}
-
-	private static bool CheckCommandArgCount(CCSPlayerController? player, string[] command)
-	{
-		if (command.Length != 2)
-		{
-			player?.PrintToChat("Wrong number of arguments specified. Usage: '.spawn <number>'");
-			return false;
-		}
-		return true;
-	}
-
-	private static int GetSpawnInserted(CCSPlayerController? player, string[] command)
-	{
-		if (!int.TryParse(command[1], out int spawnPosition))
-		{
-			player?.PrintToChat("A number was not provided. Usage: '.spawn <number>'");
-			return 0;
-		}
-		return spawnPosition;
 	}
 
 	private static Vector? GetSpawnCoordinates(int selectedSpawn, Dictionary<int, Vector> spawns)

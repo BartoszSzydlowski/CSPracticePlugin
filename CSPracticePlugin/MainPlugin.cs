@@ -1,6 +1,7 @@
 ﻿using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Events;
+using CSPracticePlugin.Commands;
 using CSPracticePlugin.Handlers;
 using CSPracticePlugin.Resolvers;
 using Microsoft.Extensions.Logging;
@@ -10,7 +11,8 @@ namespace CSPracticePlugin;
 
 public class MainPlugin(
 	IMapResolver mapResolver,
-	ISpawnCommandHandler spawnCommandHandler) : BasePlugin
+	ISpawnCommandHandler spawnCommandHandler,
+	IChatCommandDispatcher chatCommandDispatcher) : BasePlugin
 {
 	public override string ModuleName => "CSPracticePlugin";
 	public override string ModuleVersion => "0.0.28-beta";
@@ -21,7 +23,7 @@ public class MainPlugin(
 	{
 		RegisterListener<OnMapStart>(OnMapStart);
 		RegisterEventHandler<EventPlayerSpawn>(OnPlayerSpawned);
-		RegisterEventHandler<EventPlayerChat>(TeleportToSpawnCommand);
+		RegisterEventHandler<EventPlayerChat>(OnPlayerChat);
 		RegisterEventHandler<EventPlayerTeam>(OnPlayerTeamChange);
 	}
 
@@ -31,47 +33,16 @@ public class MainPlugin(
 		return HookResult.Handled;
 	}
 
-	private HookResult TeleportToSpawnCommand(EventPlayerChat @event, GameEventInfo info)
+	private HookResult OnPlayerChat(EventPlayerChat @event, GameEventInfo info)
 	{
 		var player = Utilities.GetPlayerFromUserid(@event.Userid);
 		if (player?.IsValid != true)
 			return HookResult.Continue;
 
-		string message = @event.Text?.Trim() ?? "";
-
-		if (!message.StartsWith(".spawn", StringComparison.OrdinalIgnoreCase))
-			return HookResult.Continue;
-		spawnCommandHandler.Handle(player, message, Logger);
-		return HookResult.Handled;
+		return chatCommandDispatcher.TryExecute(player, @event.Text)
+			? HookResult.Handled
+			: HookResult.Continue;
 	}
-
-	//private HookResult TeleportToTSpawnCommand(EventPlayerChat @event, GameEventInfo info)
-	//{
-	//	var player = Utilities.GetPlayerFromUserid(@event.Userid);
-	//	if (player?.IsValid != true)
-	//		return HookResult.Continue;
-
-	//	string message = @event.Text?.Trim() ?? "";
-
-	//	if (!message.StartsWith(".tspawn", StringComparison.OrdinalIgnoreCase))
-	//		return HookResult.Continue;
-	//	spawnCommandHandler.Handle(player, message, Logger);
-	//	return HookResult.Handled;
-	//}
-
-	//private HookResult TeleportToCTSpawnCommand(EventPlayerChat @event, GameEventInfo info)
-	//{
-	//	var player = Utilities.GetPlayerFromUserid(@event.Userid);
-	//	if (player?.IsValid != true)
-	//		return HookResult.Continue;
-
-	//	string message = @event.Text?.Trim() ?? "";
-
-	//	if (!message.StartsWith(".ctspawn", StringComparison.OrdinalIgnoreCase))
-	//		return HookResult.Continue;
-	//	spawnCommandHandler.Handle(player, message, Logger);
-	//	return HookResult.Handled;
-	//}
 
 	private HookResult OnPlayerSpawned(EventPlayerSpawn @event, GameEventInfo info)
 	{
