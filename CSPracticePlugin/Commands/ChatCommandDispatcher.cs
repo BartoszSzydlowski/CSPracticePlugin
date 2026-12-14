@@ -38,12 +38,19 @@ public class ChatCommandDispatcher : IChatCommandDispatcher
 
 	public bool TryExecute(CCSPlayerController player, string? text)
 	{
-		var resolved = Resolve(text);
-		if (resolved is null)
+		// Ordinary chat (anything not starting with the prefix) is never logged.
+		if (!ChatCommandParser.StartsWithPrefix(text))
 			return false;
 
-		// Only registered commands reach this point: ordinary chat never gets logged.
 		var commandText = text!.Trim();
+		var resolved = Resolve(text);
+
+		if (resolved is null)
+		{
+			_logger.LogInformation("{Player} ({SteamId}) used unknown command '{Command}'",
+				player.PlayerName, player.SteamID, commandText);
+			return false;
+		}
 
 		if (!resolved.ArgumentsValid)
 		{

@@ -61,6 +61,32 @@ public class ChatCommandDispatcherTests
 		Assert.IsNull(_dispatcher.Resolve(text));
 	}
 
+	// Messages that get logged as a command attempt, known or not.
+	[DataRow(".spawn 2")]
+	[DataRow(".sadasd")]
+	[DataRow("  .spawn 2")]
+	[DataRow(".")]
+	[DataRow("...")]
+	[DataRow(". spawn")]
+	[TestMethod]
+	public void StartsWithPrefix_CommandAttempt_True(string text)
+	{
+		Assert.IsTrue(ChatCommandParser.StartsWithPrefix(text));
+	}
+
+	// Ordinary chat: never logged.
+	[DataRow(null)]
+	[DataRow("")]
+	[DataRow("   ")]
+	[DataRow("hello")]
+	[DataRow("gg.")]
+	[DataRow("!spawn 2")]
+	[TestMethod]
+	public void StartsWithPrefix_OrdinaryChat_False(string? text)
+	{
+		Assert.IsFalse(ChatCommandParser.StartsWithPrefix(text));
+	}
+
 	[TestMethod]
 	public void Constructor_DuplicateName_Throws()
 	{

@@ -13,6 +13,13 @@ public static partial class ChatCommandParser
 	[GeneratedRegex(@"^\.(?<name>[a-z0-9_]+)(?:\s+(?<args>.*))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
 	private static partial Regex CommandRegex();
 
+	/// <summary>
+	/// True when the message is meant as a command (it starts with the prefix),
+	/// whether or not such a command exists.
+	/// </summary>
+	public static bool StartsWithPrefix(string? text) =>
+		text?.TrimStart().StartsWith(Prefix) == true;
+
 	public static bool TryParse(string? text, out string name, out string arguments)
 	{
 		name = string.Empty;
