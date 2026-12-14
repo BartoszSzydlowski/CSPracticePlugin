@@ -1,13 +1,13 @@
 ﻿using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Utils;
+using CSPracticePlugin.State;
 
 namespace CSPracticePlugin.Handlers;
 
-public class SpawnCommandHandler : ISpawnCommandHandler
+public class SpawnCommandHandler(IMapContext mapContext) : ISpawnCommandHandler
 {
 	public Dictionary<int, Vector> TSpawnCoordinates { get; set; } = [];
 	public Dictionary<int, Vector> CTSpawnCoordinates { get; set; } = [];
-	public string MapName { get; set; } = string.Empty;
 
 	public void TeleportToSpawn(CCSPlayerController player, int selectedSpawn)
 	{
@@ -18,7 +18,7 @@ public class SpawnCommandHandler : ISpawnCommandHandler
 		if (vector == null)
 		{
 			player?.PrintToChat($"Invalid spawn number {selectedSpawn}.");
-			player?.PrintToChat($"Possible spawns range for map '{MapName}': ");
+			player?.PrintToChat($"Possible spawns range for map '{mapContext.MapName}': ");
 			player?.PrintToChat($"T: {TSpawnCoordinates.Keys.First()}-{TSpawnCoordinates.Keys.Last()}");
 			player?.PrintToChat($"CT: {CTSpawnCoordinates.Keys.First()}-{CTSpawnCoordinates.Keys.Last()}");
 			return;

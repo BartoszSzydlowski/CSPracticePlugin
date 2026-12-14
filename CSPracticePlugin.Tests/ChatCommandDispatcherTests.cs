@@ -91,7 +91,6 @@ public class ChatCommandDispatcherTests
 	{
 		public Dictionary<int, Vector> TSpawnCoordinates { get; set; } = [];
 		public Dictionary<int, Vector> CTSpawnCoordinates { get; set; } = [];
-		public string MapName { get; set; } = string.Empty;
 		public void TeleportToSpawn(CCSPlayerController player, int spawnNumber) { }
 	}
 }
