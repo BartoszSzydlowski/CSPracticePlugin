@@ -7,17 +7,13 @@ using CSPracticePlugin.Handlers;
 namespace CSPracticePlugin.Commands.Spawn;
 
 /// <summary>".spawn &lt;number&gt;": teleports the player to a spawn of their own team.</summary>
-public partial class SpawnChatCommand(ISpawnCommandHandler spawnCommandHandler) : IChatCommand
+public class SpawnChatCommand(ISpawnCommandHandler spawnCommandHandler) : IChatCommand
 {
 	public IReadOnlyCollection<string> Names { get; } = ["spawn"];
 
 	public string Usage => ".spawn <number>";
 
-	public Regex ArgumentsPattern => ArgumentsRegex();
-
-	// [0-9] rather than \d: in .NET \d also matches non-ASCII digits, which int.Parse rejects.
-	[GeneratedRegex(@"^(?<number>[0-9]{1,3})$", RegexOptions.CultureInvariant)]
-	private static partial Regex ArgumentsRegex();
+	public Regex ArgumentsPattern => SpawnChatCommandRegexes.Arguments();
 
 	public void Execute(CCSPlayerController player, Match arguments)
 	{
