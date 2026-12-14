@@ -1,34 +1,24 @@
 ﻿using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Utils;
-using Microsoft.Extensions.Logging;
+using CSPracticePlugin.State;
 
 namespace CSPracticePlugin.Handlers;
 
-public class SpawnCommandHandler : ISpawnCommandHandler
+public class SpawnCommandHandler(IMapContext mapContext) : ISpawnCommandHandler
 {
 	public Dictionary<int, Vector> TSpawnCoordinates { get; set; } = [];
 	public Dictionary<int, Vector> CTSpawnCoordinates { get; set; } = [];
-	public string MapName { get; set; } = string.Empty;
 
-	public void Handle(CCSPlayerController? player, string text, ILogger logger)
+	public void TeleportToSpawn(CCSPlayerController player, int selectedSpawn)
 	{
-		//logger.LogInformation("Resolved map name {mapName}", string.IsNullOrWhiteSpace(MapName) ? "map name not resolved" : MapName);
-
 		if (player?.IsValid != true) return;
 
-		var command = text.Split(' ');
-
-		if (!CheckCommandArgCount(player, command)) return;
-
-		var selectedSpawn = GetSpawnInserted(player, command);
-		if (selectedSpawn == 0) return;
-
-		var vector = GetSpawnVector(player.Team, selectedSpawn);
+		var vector = GetSpawn(player.Team, selectedSpawn);
 
 		if (vector == null)
 		{
 			player?.PrintToChat($"Invalid spawn number {selectedSpawn}.");
-			player?.PrintToChat($"Possible spawns range for map '{MapName}': ");
+			player?.PrintToChat($"Possible spawns range for map '{mapContext.MapName}': ");
 			player?.PrintToChat($"T: {TSpawnCoordinates.Keys.First()}-{TSpawnCoordinates.Keys.Last()}");
 			player?.PrintToChat($"CT: {CTSpawnCoordinates.Keys.First()}-{CTSpawnCoordinates.Keys.Last()}");
 			return;
@@ -37,33 +27,13 @@ public class SpawnCommandHandler : ISpawnCommandHandler
 		player.PrintToChat($"Teleported to spawn {selectedSpawn}");
 	}
 
-	private static bool CheckCommandArgCount(CCSPlayerController? player, string[] command)
-	{
-		if (command.Length != 2)
-		{
-			player?.PrintToChat("Wrong number of arguments specified. Usage: '.spawn <number>'");
-			return false;
-		}
-		return true;
-	}
-
-	private static int GetSpawnInserted(CCSPlayerController? player, string[] command)
-	{
-		if (!int.TryParse(command[1], out int spawnPosition))
-		{
-			player?.PrintToChat("A number was not provided. Usage: '.spawn <number>'");
-			return 0;
-		}
-		return spawnPosition;
-	}
-
 	private static Vector? GetSpawnCoordinates(int selectedSpawn, Dictionary<int, Vector> spawns)
 	{
 		if (!spawns.TryGetValue(selectedSpawn, out var vector)) return null;
 		return vector;
 	}
 
-	private Vector? GetSpawnVector(CsTeam team, int selectedSpawn)
+	public Vector? GetSpawn(CsTeam team, int selectedSpawn)
 	{
 		Dictionary<int, Vector>? dictionary;
 
