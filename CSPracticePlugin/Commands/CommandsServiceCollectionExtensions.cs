@@ -1,5 +1,5 @@
 using CSPracticePlugin.Commands.Common;
-using CSPracticePlugin.Commands.Spawn;
+using CSPracticePlugin.IoC;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CSPracticePlugin.Commands;
@@ -11,8 +11,8 @@ public static class CommandsServiceCollectionExtensions
 	{
 		services.AddScoped<IChatCommandDispatcher, ChatCommandDispatcher>();
 
-		// Each new chat command needs only one line here.
-		services.AddScoped<IChatCommand, SpawnChatCommand>();
+		// Every IChatCommand class is found by scanning: a new command needs no line here.
+		services.AddScopedImplementationsOf<IChatCommand>();
 		return services;
 	}
 }
