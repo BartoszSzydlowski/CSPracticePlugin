@@ -11,5 +11,6 @@ public interface ISpawnCommandHandler
 	/// <summary>The spawn's position for the team, or null when the team has no such spawn on this map.</summary>
 	Vector? GetSpawn(CsTeam team, int spawnNumber);
 
-	void TeleportToSpawn(CCSPlayerController player, int spawnNumber);
+	/// <summary>Teleports the player to spawn <paramref name="spawnNumber"/> of <paramref name="team"/>, or tells them why not.</summary>
+	void TeleportToSpawn(CCSPlayerController player, CsTeam team, int spawnNumber);
 }
