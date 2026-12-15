@@ -105,9 +105,19 @@ public abstract class BaseSpawnsTest<TProvider> where TProvider : IBaseSpawnsPro
 	[TestMethod]
 	public void SpawnNumbers_AreConsecutiveFromOne(CsTeam team)
 	{
-		// The "possible spawns" message shows the first and last number as a range.
+		// The invalid-number message shows the lowest and highest number as a range.
 		var numbers = ProviderSpawns(team).Keys.Order().ToList();
 		CollectionAssert.AreEqual(Enumerable.Range(1, numbers.Count).ToList(), numbers);
+	}
+
+	[DataRow(CsTeam.Terrorist)]
+	[DataRow(CsTeam.CounterTerrorist)]
+	[TestMethod]
+	public void SpawnPositions_AreDistinct(CsTeam team)
+	{
+		// Two numbers with the same position usually mean a copy-paste slip in the provider.
+		var positions = ProviderSpawns(team).Values.Select(v => (v.X, v.Y, v.Z)).ToList();
+		CollectionAssert.AllItemsAreUnique(positions);
 	}
 
 	[DataRow(CsTeam.Terrorist)]
