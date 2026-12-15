@@ -20,7 +20,11 @@ dotnet test CSPracticePlugin.Tests -- --filter "FullyQualifiedName~MirageSpawnsT
 dotnet test CSPracticePlugin.Tests -- --filter "Name=Map_ResolvesToItsProvider"
 ```
 
-Tests need no CS2 server. Releases: pushing a `v*` tag runs `.github/workflows/release.yml`, which builds Release and zips the DLL under `addons/counterstrikesharp/plugins/CSPracticePlugin/`. The version shown in game is `MainPlugin.ModuleVersion`, which is not derived from the tag.
+Tests need no CS2 server.
+
+`./build.sh` (bash) and `build.cmd` / `build.ps1` (Windows; `build.cmd` only starts `build.ps1`) restore, build and test in Release, and zip the plugin to `artifacts/CSPracticePlugin.zip` (`--skip-tests` / `-SkipTests` to skip the tests). They do not read or check the version; only the release workflow does. Keep the two scripts in step; the release workflow runs `build.sh` and renames the zip to `CSPracticePlugin-v<version>.zip`.
+
+Releases are started by hand in GitHub (Actions > Release > Run workflow, `.github/workflows/release.yml`); pushing a tag does not release. The workflow only runs for the repository owner, reads the version from `ModuleVersion` in `MainPlugin.cs`, fails if tag `v<version>` already exists (so raise `ModuleVersion` first), runs `build.sh` (DLL zipped under `addons/counterstrikesharp/plugins/CSPracticePlugin/`) and creates the release and tag at the commit it ran on.
 
 ## Architecture
 

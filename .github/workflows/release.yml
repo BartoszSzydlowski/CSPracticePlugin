@@ -1,59 +1,93 @@
-name: Build & Release (.NET 8)
-run-name: Release ${{ github.ref_name }}
+name: Release
+run-name: Release from ${{ github.ref_name }} by ${{ github.triggering_actor }}
 
-env:
-    CONFIGURATION: Release
-    DOTNET_VERSION: 8.0.x
-
+# Started by hand from GitHub: Actions > Release > Run workflow.
+# The version comes from ModuleVersion in CSPracticePlugin/MainPlugin.cs, and the
+# workflow creates the tag v<version> itself, so no tag has to be pushed.
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark the release as a pre-release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
-
     permissions:
       contents: write
+    env:
+      DOTNET_VERSION: 8.0.x
 
     steps:
+      - name: Allow only the repository owner
+        if: github.triggering_actor != github.repository_owner
+        env:
+          OWNER: ${{ github.repository_owner }}
+          ACTOR: ${{ github.triggering_actor }}
+        run: |
+          echo "::error::Only $OWNER can create releases; this run was started by $ACTOR."
+          exit 1
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 8 SDK
+      - name: Read version from MainPlugin.ModuleVersion
+        id: version
+        run: |
+          file=CSPracticePlugin/MainPlugin.cs
+          version=$(sed -nE 's/.*ModuleVersion[[:space:]]*=>[[:space:]]*"([^"]+)".*/\1/p' "$file")
+
+          if [ -z "$version" ] || [ "$(printf '%s\n' "$version" | wc -l)" -ne 1 ]; then
+            echo "::error file=$file::Expected exactly one 'ModuleVersion => \"x.y.z\"' in $file."
+            exit 1
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error file=$file::ModuleVersion '$version' is not a version like 1.2.3 or 1.2.3-beta."
+            exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing version $version"
+
+      - name: Stop if this version was already released
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "::error file=CSPracticePlugin/MainPlugin.cs::Tag $TAG already exists. Raise ModuleVersion in MainPlugin.cs before releasing."
+            exit 1
+          fi
+
+      - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Restore dependencies
-        run: dotnet restore CSPracticePlugin/CSPracticePlugin.csproj
-
-      - name: Build (Release)
+      # The same script builds the zip locally, so a local build matches the release.
+      - name: Build, test and package
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          dotnet build CSPracticePlugin/CSPracticePlugin.csproj \
-            --configuration Release \
-            --no-restore
+          ./build.sh
+          mv artifacts/CSPracticePlugin.zip "artifacts/CSPracticePlugin-$TAG.zip"
 
-      - name: Collect DLL
-        run: |
-          mkdir -p artifact
-          mkdir -p artifact/addons
-          mkdir -p artifact/addons/counterstrikesharp
-          mkdir -p artifact/addons/counterstrikesharp/plugins
-          mkdir -p artifact/addons/counterstrikesharp/plugins/CSPracticePlugin
-          cp CSPracticePlugin/bin/Release/net8.0/CSPracticePlugin.dll \
-            artifact/addons/counterstrikesharp/plugins/CSPracticePlugin/
-          cp CSPracticePlugin/bin/Release/net8.0/CSPracticePlugin.pdb \
-          artifact/addons/counterstrikesharp/plugins/CSPracticePlugin/ || true
-
-      - name: Zip release artifact
-        run: |
-          cd artifact
-          zip -r ../CSPracticePlugin-${{ github.ref_name }}.zip .
-
-      - name: Create GitHub Release
+      - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          files: CSPracticePlugin-${{ github.ref_name }}.zip
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ inputs.prerelease }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: artifacts/CSPracticePlugin-${{ steps.version.outputs.tag }}.zip
