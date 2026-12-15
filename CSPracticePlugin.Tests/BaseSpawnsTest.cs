@@ -4,55 +4,37 @@ using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
 using CSPracticePlugin.MapProvider.Common;
 using CSPracticePlugin.Resolvers;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CSPracticePlugin.Tests;
 
 /// <summary>
-/// Base for the spawn tests of one map. It builds the plugin's real container,
-/// starts the map the way OnMapStart does on the server, and sends chat text
+/// Base for the spawn tests of one map. On top of the real container from
+/// <see cref="ContainerTestBase"/>, it starts the map the way OnMapStart does on the server, and sends chat text
 /// through the real dispatcher and spawn command. Only the teleport itself is
 /// left out, because it needs a player on a running server.
 ///
 /// A map's test class inherits the checks below, which every map should pass,
 /// and adds its own [DataRow] cases with <see cref="SpawnFromChat"/>.
 /// </summary>
-public abstract class BaseSpawnsTest<TProvider> where TProvider : IBaseSpawnsProvider
+public abstract class BaseSpawnsTest<TProvider> : ContainerTestBase where TProvider : IBaseSpawnsProvider
 {
 	private const float PositionTolerance = 0.01f;
 
 	public abstract string MapName { get; }
 
 	/// <summary>The map's spawns as the plugin defines them.</summary>
-	protected TProvider Provider { get; private set; } = default!;
+	protected TProvider Provider => GetServices<IBaseSpawnsProvider>().OfType<TProvider>().Single();
 
-	private ServiceProvider _services = default!;
-	private IServiceScope _scope = default!;
-	private IChatCommandDispatcher _dispatcher = default!;
-	private ISpawnCommandHandler _spawnCommandHandler = default!;
-	private IMapResolver _mapResolver = default!;
+	private IChatCommandDispatcher Dispatcher => GetService<IChatCommandDispatcher>();
+	private ISpawnCommandHandler SpawnCommandHandler => GetService<ISpawnCommandHandler>();
+	private IMapResolver MapResolver => GetService<IMapResolver>();
 
+	// Runs after ContainerTestBase has built the container.
 	[TestInitialize]
-	public void TestInit()
+	public void StartMap()
 	{
-		_services = TestServices.Build();
-		_scope = _services.CreateScope();
-		var services = _scope.ServiceProvider;
-
 		// The same call the plugin makes when the map starts.
-		services.GetRequiredService<IMapSpawnsInitializer>().Initialize(MapName);
-
-		_dispatcher = services.GetRequiredService<IChatCommandDispatcher>();
-		_spawnCommandHandler = services.GetRequiredService<ISpawnCommandHandler>();
-		_mapResolver = services.GetRequiredService<IMapResolver>();
-		Provider = services.GetServices<IBaseSpawnsProvider>().OfType<TProvider>().Single();
-	}
-
-	[TestCleanup]
-	public void TestCleanup()
-	{
-		_scope.Dispose();
-		_services.Dispose();
+		GetService<IMapSpawnsInitializer>().Initialize(MapName);
 	}
 
 	/// <summary>
@@ -62,11 +44,11 @@ public abstract class BaseSpawnsTest<TProvider> where TProvider : IBaseSpawnsPro
 	/// </summary>
 	protected Vector? SpawnFromChat(string chatText, CsTeam playerTeam)
 	{
-		var resolved = _dispatcher.Resolve(chatText);
+		var resolved = Dispatcher.Resolve(chatText);
 		if (resolved is not { ArgumentsValid: true, Command: SpawnChatCommandBase command })
 			return null;
 
-		return _spawnCommandHandler.GetSpawn(
+		return SpawnCommandHandler.GetSpawn(
 			command.GetSpawnTeam(playerTeam),
 			SpawnChatCommandBase.ParseSpawnNumber(resolved.Arguments));
 	}
@@ -85,7 +67,7 @@ public abstract class BaseSpawnsTest<TProvider> where TProvider : IBaseSpawnsPro
 	public void Map_ResolvesToItsProvider()
 	{
 		Assert.AreEqual(MapName, Provider.MapName);
-		Assert.IsInstanceOfType<TProvider>(_mapResolver.Resolve(MapName));
+		Assert.IsInstanceOfType<TProvider>(MapResolver.Resolve(MapName));
 	}
 
 	[DataRow(CsTeam.Terrorist)]
