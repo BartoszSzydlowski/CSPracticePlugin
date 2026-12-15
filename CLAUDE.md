@@ -43,7 +43,7 @@ To add a chat command: a folder `Commands/<Name>/` with the `IChatCommand` class
 
 **Spawn commands.** `Commands/Spawn/SpawnChatCommandBase` parses the number and calls `SpawnCommandHandler.TeleportToSpawn(player, team, number)`; each subclass (`SpawnChatCommand`, `TSpawnChatCommand`, `CtSpawnChatCommand`) only names itself and chooses the team in `GetSpawnTeam(playerTeam)`. `TeleportToSpawn` refuses a team without spawns (spectators using `.spawn`) and dead players, and tells the player why.
 
-**Map spawns.** `MapProvider/Providers/<Map>SpawnsProvider` holds one map's T and CT spawns (keys are spawn numbers, which must run 1..N without gaps: the invalid-number message prints the lowest and highest key as a range). Providers are registered by scanning; `MapResolver` picks one by map name (`Consts/MapNames`). On map start `MapStartListener` → `MapSpawnsInitializer` stores the map name in `IMapContext` and copies the provider's spawns into `SpawnCommandHandler`. An unsupported map leaves the previous map's spawns in place.
+**Map spawns.** `MapProvider/Providers/<Map>SpawnsProvider` holds one map's T and CT spawns (keys are spawn numbers, which must run 1..N without gaps: the invalid-number message prints the lowest and highest key as a range). Providers are registered by scanning; `MapResolver` picks one by map name (`Consts/MapNames`). On map start `MapStartListener` → `MapSpawnsInitializer` stores the map name in `IMapContext` and copies the provider's spawns into `SpawnCommandHandler`. An unsupported map leaves the previous map's spawns in place. To add spawns or a map, follow the project skill `.claude/skills/add-map-spawns/SKILL.md`.
 
 ## Tests
 
