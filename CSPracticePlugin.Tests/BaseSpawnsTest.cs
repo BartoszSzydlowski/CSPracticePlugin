@@ -56,16 +56,19 @@ public abstract class BaseSpawnsTest<TProvider> where TProvider : IBaseSpawnsPro
 	}
 
 	/// <summary>
-	/// Where a player of <paramref name="team"/> would be teleported after typing
-	/// <paramref name="chatText"/>, or null when the plugin would not teleport them.
+	/// Where a player in <paramref name="playerTeam"/> would be teleported after typing
+	/// <paramref name="chatText"/> (.spawn, .tspawn or .ctspawn), or null when the plugin
+	/// would not teleport them.
 	/// </summary>
-	protected Vector? SpawnFromChat(string chatText, CsTeam team)
+	protected Vector? SpawnFromChat(string chatText, CsTeam playerTeam)
 	{
 		var resolved = _dispatcher.Resolve(chatText);
-		if (resolved is not { ArgumentsValid: true, Command: SpawnChatCommand })
+		if (resolved is not { ArgumentsValid: true, Command: SpawnChatCommandBase command })
 			return null;
 
-		return _spawnCommandHandler.GetSpawn(team, SpawnChatCommand.ParseSpawnNumber(resolved.Arguments));
+		return _spawnCommandHandler.GetSpawn(
+			command.GetSpawnTeam(playerTeam),
+			SpawnChatCommandBase.ParseSpawnNumber(resolved.Arguments));
 	}
 
 	protected static void AssertPosition(float x, float y, float z, Vector? actual)
@@ -126,12 +129,42 @@ public abstract class BaseSpawnsTest<TProvider> where TProvider : IBaseSpawnsPro
 		Assert.IsNull(SpawnFromChat(".spawn 1", team));
 	}
 
+	// .tspawn and .ctspawn use their team's spawns whatever team the player is in.
+	[DataRow(".tspawn", CsTeam.Terrorist)]
+	[DataRow(".ctspawn", CsTeam.CounterTerrorist)]
+	[TestMethod]
+	public void TeamSpawnCommand_ReturnsItsTeamsSpawnForEveryPlayerTeam(string command, CsTeam spawnTeam)
+	{
+		CsTeam[] playerTeams = [CsTeam.Terrorist, CsTeam.CounterTerrorist, CsTeam.Spectator, CsTeam.None];
+
+		foreach (var playerTeam in playerTeams)
+		{
+			foreach (var (number, expected) in ProviderSpawns(spawnTeam))
+				AssertPosition(expected.X, expected.Y, expected.Z, SpawnFromChat($"{command} {number}", playerTeam));
+		}
+	}
+
+	[DataRow(".tspawn", CsTeam.Terrorist)]
+	[DataRow(".ctspawn", CsTeam.CounterTerrorist)]
+	[TestMethod]
+	public void TeamSpawnCommandOutsideRange_ReturnsNull(string command, CsTeam spawnTeam)
+	{
+		var last = ProviderSpawns(spawnTeam).Keys.Max();
+
+		Assert.IsNull(SpawnFromChat($"{command} 0", CsTeam.Spectator));
+		Assert.IsNull(SpawnFromChat($"{command} {last + 1}", CsTeam.Spectator));
+	}
+
 	[DataRow(".spawn")]
 	[DataRow(".spawn abc")]
 	[DataRow(".spawn 1 2")]
 	[DataRow(".spawn -1")]
 	[DataRow("spawn 1")]
 	[DataRow(".spawn1")]
+	[DataRow(".tspawn")]
+	[DataRow(".ctspawn abc")]
+	[DataRow(".tspawn1")]
+	[DataRow(".t spawn 1")]
 	[TestMethod]
 	public void MalformedCommand_ReturnsNull(string chatText)
 	{

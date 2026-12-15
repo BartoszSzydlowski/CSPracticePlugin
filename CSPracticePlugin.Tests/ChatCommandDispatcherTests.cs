@@ -12,7 +12,13 @@ namespace CSPracticePlugin.Tests;
 public class ChatCommandDispatcherTests
 {
 	private readonly ChatCommandDispatcher _dispatcher =
-		new([new SpawnChatCommand(new FakeSpawnCommandHandler())], NullLogger<ChatCommandDispatcher>.Instance);
+		new(
+			[
+				new SpawnChatCommand(new FakeSpawnCommandHandler()),
+				new TSpawnChatCommand(new FakeSpawnCommandHandler()),
+				new CtSpawnChatCommand(new FakeSpawnCommandHandler()),
+			],
+			NullLogger<ChatCommandDispatcher>.Instance);
 
 	[DataRow(".spawn 3", "3")]
 	[DataRow(".SPAWN 3", "3")]
@@ -28,6 +34,36 @@ public class ChatCommandDispatcherTests
 		Assert.IsInstanceOfType<SpawnChatCommand>(resolved.Command);
 		Assert.IsTrue(resolved.ArgumentsValid);
 		Assert.AreEqual(expectedNumber, resolved.Arguments.Groups["number"].Value);
+	}
+
+	[DataRow(".spawn 3", typeof(SpawnChatCommand), ".spawn <number>")]
+	[DataRow(".tspawn 3", typeof(TSpawnChatCommand), ".tspawn <number>")]
+	[DataRow(".ctspawn 3", typeof(CtSpawnChatCommand), ".ctspawn <number>")]
+	[DataRow(".TSpawn 3", typeof(TSpawnChatCommand), ".tspawn <number>")]
+	[DataRow(".CTSPAWN 3", typeof(CtSpawnChatCommand), ".ctspawn <number>")]
+	[TestMethod]
+	public void Resolve_SpawnCommands_FindTheirCommand(string text, Type expectedCommand, string expectedUsage)
+	{
+		var resolved = _dispatcher.Resolve(text);
+
+		Assert.IsNotNull(resolved);
+		Assert.IsInstanceOfType(resolved.Command, expectedCommand);
+		Assert.IsTrue(resolved.ArgumentsValid);
+		Assert.AreEqual(expectedUsage, resolved.Command.Usage);
+	}
+
+	[DataRow(CsTeam.Terrorist, CsTeam.Terrorist, CsTeam.Terrorist, CsTeam.CounterTerrorist)]
+	[DataRow(CsTeam.CounterTerrorist, CsTeam.CounterTerrorist, CsTeam.Terrorist, CsTeam.CounterTerrorist)]
+	[DataRow(CsTeam.Spectator, CsTeam.Spectator, CsTeam.Terrorist, CsTeam.CounterTerrorist)]
+	[DataRow(CsTeam.None, CsTeam.None, CsTeam.Terrorist, CsTeam.CounterTerrorist)]
+	[TestMethod]
+	public void SpawnCommands_PickTheirSpawnTeam(CsTeam playerTeam, CsTeam spawn, CsTeam tSpawn, CsTeam ctSpawn)
+	{
+		var handler = new FakeSpawnCommandHandler();
+
+		Assert.AreEqual(spawn, new SpawnChatCommand(handler).GetSpawnTeam(playerTeam));
+		Assert.AreEqual(tSpawn, new TSpawnChatCommand(handler).GetSpawnTeam(playerTeam));
+		Assert.AreEqual(ctSpawn, new CtSpawnChatCommand(handler).GetSpawnTeam(playerTeam));
 	}
 
 	[DataRow(".spawn")]
@@ -119,6 +155,6 @@ public class ChatCommandDispatcherTests
 		public Dictionary<int, Vector> TSpawnCoordinates { get; set; } = [];
 		public Dictionary<int, Vector> CTSpawnCoordinates { get; set; } = [];
 		public Vector? GetSpawn(CsTeam team, int spawnNumber) => null;
-		public void TeleportToSpawn(CCSPlayerController player, int spawnNumber) { }
+		public void TeleportToSpawn(CCSPlayerController player, CsTeam team, int spawnNumber) { }
 	}
 }
