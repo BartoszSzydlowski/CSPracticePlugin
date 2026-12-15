@@ -4,20 +4,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A server-side Counter-Strike 2 plugin built on CounterStrikeSharp (`CounterStrikeSharp.API` 1.0.362, .NET 8). It is for practice servers: a player types `.spawn <number>` in chat and is teleported to that spawn of their own team on the current map.
+A server-side Counter-Strike 2 plugin built on CounterStrikeSharp (`CounterStrikeSharp.API` 1.0.381, .NET 10). The plugin needs CounterStrikeSharp v1.0.369 or later on the server, the first release on the .NET 10 runtime; a plugin targeting a newer .NET than the server's CounterStrikeSharp does not load. It is for practice servers: a player types `.spawn <number>` in chat and is teleported to that spawn of their own team on the current map.
 
 ## Commands
 
 ```bash
 dotnet build CSPracticePlugin.sln
-dotnet test CSPracticePlugin.sln
+dotnet test --solution CSPracticePlugin.sln
 ```
 
-The test project runs on Microsoft.Testing.Platform (MSTest runner), so filters go **after `--`**. `dotnet test --filter ...` without `--` is silently ignored and runs everything.
+`global.json` pins the .NET 10 SDK and switches `dotnet test` to Microsoft.Testing.Platform (MSTest 4 runs only there). In that mode a solution or project is passed with `--solution` / `--project` (a positional path is rejected) and MSTest options such as `--filter` go straight on the command line:
 
 ```bash
-dotnet test CSPracticePlugin.Tests -- --filter "FullyQualifiedName~MirageSpawnsTests"
-dotnet test CSPracticePlugin.Tests -- --filter "Name=Map_ResolvesToItsProvider"
+dotnet test --project CSPracticePlugin.Tests --filter "FullyQualifiedName~MirageSpawnsTests"
+dotnet test --project CSPracticePlugin.Tests --filter "Name=Map_ResolvesToItsProvider"
 ```
 
 Tests need no CS2 server.
@@ -39,7 +39,7 @@ Releases are started by hand in GitHub (Actions > Release > Run workflow, `.gith
 
 `EventPlayerChat` is a post event: returning `Handled` does not hide the message from other players.
 
-To add a chat command: a folder `Commands/<Name>/` with the `IChatCommand` class and a `<Name>ChatCommandRegexes` class (`internal static partial`, `[GeneratedRegex]` methods; .NET 8 has no partial properties), and nothing else: scanning registers it. Use `[0-9]`, not `\d`, for numbers that go to `int.Parse`. Shared command infrastructure lives in `Commands/Common`.
+To add a chat command: a folder `Commands/<Name>/` with the `IChatCommand` class and a `<Name>ChatCommandRegexes` class (`internal static partial`, `[GeneratedRegex]` methods), and nothing else: scanning registers it. Use `[0-9]`, not `\d`, for numbers that go to `int.Parse`. Shared command infrastructure lives in `Commands/Common`.
 
 **Map spawns.** `MapProvider/Providers/<Map>SpawnsProvider` holds one map's T and CT spawns (keys are spawn numbers, which must run 1..N without gaps: the "possible spawns" message prints the first and last key as a range). Providers are registered by scanning; `MapResolver` picks one by map name (`Consts/MapNames`). On map start `MapStartListener` → `MapSpawnsInitializer` stores the map name in `IMapContext` and copies the provider's spawns into `SpawnCommandHandler`. An unsupported map leaves the previous map's spawns in place.
 

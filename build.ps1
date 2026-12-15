@@ -43,11 +43,11 @@ try {
 	}
 	else {
 		Write-Host '==> Testing'
-		Invoke-DotNet test CSPracticePlugin.sln --configuration $configuration --no-build
+		Invoke-DotNet test --solution CSPracticePlugin.sln --configuration $configuration --no-build
 	}
 
 	Write-Host '==> Packaging'
-	$output = Join-Path $root "CSPracticePlugin/bin/$configuration/net8.0"
+	$output = Join-Path $root "CSPracticePlugin/bin/$configuration/net10.0"
 	$stage = Join-Path $artifacts 'package'
 	$pluginDir = Join-Path $stage 'addons/counterstrikesharp/plugins/CSPracticePlugin'
 	$zip = Join-Path $artifacts 'CSPracticePlugin.zip'

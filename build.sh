@@ -36,11 +36,11 @@ if [ "$skip_tests" = true ]; then
 	echo "==> Skipping tests"
 else
 	echo "==> Testing"
-	dotnet test CSPracticePlugin.sln --configuration "$configuration" --no-build
+	dotnet test --solution CSPracticePlugin.sln --configuration "$configuration" --no-build
 fi
 
 echo "==> Packaging"
-output="CSPracticePlugin/bin/$configuration/net8.0"
+output="CSPracticePlugin/bin/$configuration/net10.0"
 stage="$artifacts/package"
 plugin_dir="$stage/addons/counterstrikesharp/plugins/CSPracticePlugin"
 zip_name="CSPracticePlugin.zip"
