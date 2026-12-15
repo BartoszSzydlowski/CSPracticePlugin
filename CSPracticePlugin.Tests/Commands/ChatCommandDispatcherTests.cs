@@ -6,7 +6,7 @@ using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.Commands;
 
 [TestClass]
 public class ChatCommandDispatcherTests
