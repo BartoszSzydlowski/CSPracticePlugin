@@ -4,8 +4,9 @@ using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
 using CSPracticePlugin.MapProvider.Common;
 using CSPracticePlugin.Resolvers;
+using CSPracticePlugin.Tests.Common;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.MapProvider.Common;
 
 /// <summary>
 /// Base for the spawn tests of one map. On top of the real container from

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.Common;
 
 /// <summary>
 /// Base for tests that need the plugin's real DI container. Before each test it builds the

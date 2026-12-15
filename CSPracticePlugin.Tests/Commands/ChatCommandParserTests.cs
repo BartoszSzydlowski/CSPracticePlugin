@@ -1,6 +1,6 @@
 using CSPracticePlugin.Commands.Common;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.Commands;
 
 [TestClass]
 public class ChatCommandParserTests

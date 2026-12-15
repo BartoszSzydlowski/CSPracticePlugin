@@ -2,8 +2,9 @@ using CounterStrikeSharp.API.Modules.Utils;
 using CSPracticePlugin.Consts;
 using CSPracticePlugin.MapProvider.Common;
 using CSPracticePlugin.Resolvers;
+using CSPracticePlugin.Tests.Common;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.Resolvers;
 
 [TestClass]
 public class MapResolverTests : ContainerTestBase

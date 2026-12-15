@@ -3,8 +3,9 @@ using CSPracticePlugin.Consts;
 using CSPracticePlugin.Handlers;
 using CSPracticePlugin.MapProvider.Providers;
 using CSPracticePlugin.State;
+using CSPracticePlugin.Tests.Common;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.Handlers;
 
 /// <summary>What happens when a map starts (OnMapStart, or Load after a hot reload).</summary>
 [TestClass]

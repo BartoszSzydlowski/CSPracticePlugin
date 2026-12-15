@@ -7,9 +7,10 @@ using CSPracticePlugin.Events;
 using CSPracticePlugin.IoC;
 using CSPracticePlugin.Listeners;
 using CSPracticePlugin.MapProvider.Common;
+using CSPracticePlugin.Tests.Common;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.IoC;
 
 /// <summary>
 /// Checks what would otherwise only fail when the server loads the plugin:
