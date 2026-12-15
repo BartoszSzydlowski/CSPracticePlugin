@@ -2,8 +2,11 @@ using System.Reflection;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Core.Attributes.Registration;
 using CounterStrikeSharp.API.Modules.Events;
+using CSPracticePlugin.Commands.Common;
 using CSPracticePlugin.Events;
+using CSPracticePlugin.IoC;
 using CSPracticePlugin.Listeners;
+using CSPracticePlugin.MapProvider.Common;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CSPracticePlugin.Tests;
@@ -25,6 +28,33 @@ public class PluginCompositionTests
 		// dependency the container cannot provide. MainPlugin itself is not created:
 		// BasePlugin's constructor calls the server's native API, which tests do not have.
 		using var provider = BuildProvider();
+	}
+
+	// The interfaces that gain a new class with every new command, map, event or listener.
+	[DataRow(typeof(IChatCommand))]
+	[DataRow(typeof(IBaseSpawnsProvider))]
+	[DataRow(typeof(IGameEventHandlers))]
+	[DataRow(typeof(IPluginListeners))]
+	[TestMethod]
+	public void EveryImplementation_IsRegistered(Type serviceType)
+	{
+		var services = new ServiceCollection();
+		new DependencyInjection().ConfigureServices(services);
+		var registered = services
+			.Where(d => d.ServiceType == serviceType)
+			.Select(d => d.ImplementationType)
+			.ToHashSet();
+
+		var implementations = typeof(MainPlugin).Assembly.GetTypes()
+			.Where(t => t is { IsClass: true, IsAbstract: false } && serviceType.IsAssignableFrom(t))
+			.ToList();
+
+		Assert.IsTrue(implementations.Count > 0, $"No class implements {serviceType.Name}.");
+		foreach (var implementation in implementations)
+		{
+			Assert.IsTrue(registered.Contains(implementation),
+				$"{implementation.Name} implements {serviceType.Name} but is not registered in its module's *ServiceCollectionExtensions.");
+		}
 	}
 
 	[TestMethod]
