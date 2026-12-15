@@ -1,8 +1,9 @@
 using CounterStrikeSharp.API.Modules.Utils;
 using CSPracticePlugin.Consts;
 using CSPracticePlugin.MapProvider.Providers;
+using CSPracticePlugin.Tests.MapProvider.Common;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.MapProvider.Providers;
 
 [TestClass]
 public class Dust2SpawnsTests : BaseSpawnsTest<Dust2SpawnsProvider>

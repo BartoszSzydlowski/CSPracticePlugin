@@ -2,40 +2,23 @@ using CounterStrikeSharp.API.Modules.Utils;
 using CSPracticePlugin.Consts;
 using CSPracticePlugin.MapProvider.Common;
 using CSPracticePlugin.Resolvers;
-using Microsoft.Extensions.DependencyInjection;
+using CSPracticePlugin.Tests.Common;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.Resolvers;
 
 [TestClass]
-public class MapResolverTests
+public class MapResolverTests : ContainerTestBase
 {
-	private ServiceProvider _services = default!;
-	private IServiceScope _scope = default!;
-	private IMapResolver _resolver = default!;
-	private List<IBaseSpawnsProvider> _providers = default!;
-
-	[TestInitialize]
-	public void TestInit()
-	{
-		_services = TestServices.Build();
-		_scope = _services.CreateScope();
-		_resolver = _scope.ServiceProvider.GetRequiredService<IMapResolver>();
-		_providers = _scope.ServiceProvider.GetServices<IBaseSpawnsProvider>().ToList();
-	}
-
-	[TestCleanup]
-	public void TestCleanup()
-	{
-		_scope.Dispose();
-		_services.Dispose();
-	}
+	private IMapResolver Resolver => GetService<IMapResolver>();
+	private List<IBaseSpawnsProvider> Providers => GetServices<IBaseSpawnsProvider>().ToList();
 
 	[TestMethod]
 	public void EveryProvider_IsResolvedByItsMapName()
 	{
-		Assert.IsTrue(_providers.Count > 0);
-		foreach (var provider in _providers)
-			Assert.AreSame(provider, _resolver.Resolve(provider.MapName), provider.MapName);
+		var providers = Providers;
+		Assert.IsTrue(providers.Count > 0);
+		foreach (var provider in providers)
+			Assert.AreSame(provider, Resolver.Resolve(provider.MapName), provider.MapName);
 	}
 
 	[TestMethod]
@@ -45,7 +28,7 @@ public class MapResolverTests
 			.Where(f => f.IsLiteral)
 			.Select(f => (string)f.GetRawConstantValue()!)
 			.ToHashSet();
-		var mapNames = _providers.Select(p => p.MapName).ToList();
+		var mapNames = Providers.Select(p => p.MapName).ToList();
 
 		CollectionAssert.AllItemsAreUnique(mapNames);
 		foreach (var mapName in mapNames)
@@ -62,7 +45,7 @@ public class MapResolverTests
 	[TestMethod]
 	public void Resolve_MapWithoutProvider_ReturnsNull(string mapName)
 	{
-		Assert.IsNull(_resolver.Resolve(mapName));
+		Assert.IsNull(Resolver.Resolve(mapName));
 	}
 
 	[TestMethod]
@@ -71,9 +54,9 @@ public class MapResolverTests
 		var first = new Vector(1f, 2f, 3f);
 		var spawns = new Dictionary<int, Vector> { { 1, first }, { 2, new Vector(4f, 5f, 6f) } };
 
-		Assert.AreSame(first, _resolver.GetSpawn(1, spawns));
-		Assert.IsNull(_resolver.GetSpawn(0, spawns));
-		Assert.IsNull(_resolver.GetSpawn(3, spawns));
-		Assert.IsNull(_resolver.GetSpawn(1, []));
+		Assert.AreSame(first, Resolver.GetSpawn(1, spawns));
+		Assert.IsNull(Resolver.GetSpawn(0, spawns));
+		Assert.IsNull(Resolver.GetSpawn(3, spawns));
+		Assert.IsNull(Resolver.GetSpawn(1, []));
 	}
 }

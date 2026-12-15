@@ -3,7 +3,7 @@ using CSPracticePlugin.Commands.Spawn;
 using CSPracticePlugin.Handlers;
 using CSPracticePlugin.State;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.Handlers;
 
 /// <summary>
 /// The parts of the spawn commands that need no player. TeleportToSpawn itself calls the

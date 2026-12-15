@@ -7,9 +7,10 @@ using CSPracticePlugin.Events;
 using CSPracticePlugin.IoC;
 using CSPracticePlugin.Listeners;
 using CSPracticePlugin.MapProvider.Common;
+using CSPracticePlugin.Tests.Common;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace CSPracticePlugin.Tests;
+namespace CSPracticePlugin.Tests.IoC;
 
 /// <summary>
 /// Checks what would otherwise only fail when the server loads the plugin:
@@ -17,17 +18,17 @@ namespace CSPracticePlugin.Tests;
 /// shape CounterStrikeSharp's RegisterAllAttributes expects.
 /// </summary>
 [TestClass]
-public class PluginCompositionTests
+public class PluginCompositionTests : ContainerTestBase
 {
-	private static ServiceProvider BuildProvider() => TestServices.Build();
-
 	[TestMethod]
 	public void Container_CanResolveEveryMainPluginDependency()
 	{
 		// ValidateOnBuild throws when any registered service, MainPlugin included, has a
 		// dependency the container cannot provide. MainPlugin itself is not created:
 		// BasePlugin's constructor calls the server's native API, which tests do not have.
-		using var provider = BuildProvider();
+		// ContainerTestBase already builds the container before every test; building it here
+		// again keeps this check explicit instead of failing as a setup error.
+		using var container = TestServices.Build();
 	}
 
 	// The interfaces that gain a new class with every new command, map, event or listener.
@@ -60,9 +61,7 @@ public class PluginCompositionTests
 	[TestMethod]
 	public void EventHandlers_HavePublicGameEventMethodsWithValidSignature()
 	{
-		using var provider = BuildProvider();
-		using var scope = provider.CreateScope();
-		var handlers = scope.ServiceProvider.GetServices<IGameEventHandlers>().ToList();
+		var handlers = GetServices<IGameEventHandlers>().ToList();
 
 		Assert.IsTrue(handlers.Count > 0);
 		foreach (var handler in handlers)
@@ -87,9 +86,7 @@ public class PluginCompositionTests
 	[TestMethod]
 	public void Listeners_HavePublicListenerMethodsWithValidSignature()
 	{
-		using var provider = BuildProvider();
-		using var scope = provider.CreateScope();
-		var listeners = scope.ServiceProvider.GetServices<IPluginListeners>().ToList();
+		var listeners = GetServices<IPluginListeners>().ToList();
 
 		Assert.IsTrue(listeners.Count > 0);
 		foreach (var listener in listeners)
